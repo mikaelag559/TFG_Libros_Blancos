@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Demo - Libros Blancos Vasalto</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <aside class="erp-sidebar">
+        <div class="erp-sidebar-header">VASALTO ERP</div>
+        <ul class="erp-sidebar-menu">
+            <li><i class="fa-solid fa-house"></i> Inicio</li>
+            <li><i class="fa-solid fa-address-book"></i> Directorio</li>
+            <li class="active"><i class="fa-solid fa-book-open"></i> Libros Blancos</li>
+            <li><i class="fa-solid fa-gear"></i> Configuración</li>
+        </ul>
+    </aside>
+
+    <main class="erp-main">
+        <header class="erp-topbar" style="justify-content: space-between;">
+            <strong>Módulo de pruebas (Standalone)</strong>
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <label for="role-selector" style="font-size: 0.85rem; color: #666;">Simular Usuario:</label>
+                <select id="role-selector" style="padding: 5px; border-radius: 4px; border: 1px solid #ccc; font-weight: bold;">
+                    <option value="">Cargando usuarios desde BD...</option>
+                </select>
+            </div>
+        </header>
+
+        <div class="erp-content">
+            <div id="lb-modulo">
+                
+                <div id="lb-vista-listado" class="lb-view-container">
+                    <div class="lb-header-acciones">
+                        <div style="display: flex; align-items: center; gap: 15px;">
+                            <h2>Libros Blancos</h2>
+                            <button id="btn-ver-solicitudes" class="lb-btn lb-btn-naranja" style="padding: 4px 10px; font-size: 0.85rem; display: none;">
+                                <i class="fa-solid fa-bell"></i> Solicitudes (<span id="contador-solicitudes">0</span>)
+                            </button>
+                            <button id="btn-ver-historico" class="lb-btn lb-btn-outline" style="padding: 4px 10px; font-size: 0.85rem; display: none;">
+                                <i class="fa-solid fa-clock-rotate-left"></i> Histórico
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="lb-filtros">
+                        <div class="lb-input-icon"><i class="fa-solid fa-layer-group"></i><input type="text" id="filtro-grupo" placeholder="Buscar Grupo..."></div>
+                        <div class="lb-input-icon"><i class="fa-solid fa-building"></i><input type="text" id="filtro-empresa" placeholder="Empresa..."></div>
+                        <div class="lb-input-icon"><i class="fa-solid fa-barcode"></i><input type="text" id="filtro-codigo" placeholder="Cód. ERP..."></div>
+                        
+                        <div class="lb-input-icon" id="wrap-filtro-area">
+                            <i class="fa-solid fa-briefcase"></i>
+                            <select id="filtro-area">
+                                <option value="">Todas las áreas</option>
+                                <option value="Nómina">Nómina</option>
+                                <option value="Laboral">Laboral</option>
+                                <option value="Jurídico">Jurídico</option>
+                                <option value="Contable">Contable</option>
+                            </select>
+                        </div>
+                        
+                        <div class="lb-input-icon">
+                            <i class="fa-solid fa-user-tie"></i>
+                            <input type="text" id="filtro-supervisor" placeholder="Supervisor...">
+                        </div>
+
+                        <div class="lb-input-icon" id="wrap-filtro-mis-libros" style="display:none; align-items: center;">
+                            <label style="display: flex; align-items: center; gap: 8px; padding-left: 10px; cursor: pointer; color: #555;">
+                                <input type="checkbox" id="filtro-mis-libros"> Solo mis libros
+                            </label>
+                        </div>
+
+                        <div class="lb-input-icon">
+                            <i class="fa-solid fa-filter"></i>
+                            <select id="filtro-estado">
+                                <option value="">Todos los estados</option>
+                                <option value="Activo">Activo</option>
+                                <option value="Inactivo">Inactivo</option>
+                                <option value="Pendiente">Pendiente</option>
+                            </select>
+                        </div>
+                        <button id="btn-limpiar-filtros" class="lb-btn lb-btn-outline" style="flex-shrink: 0;"><i class="fa-solid fa-eraser"></i></button>
+                    </div>
+
+                    <div class="lb-table-container">
+                        <table class="lb-tabla">
+                            <thead>
+                                <tr>
+                                    <th>Grupo</th><th>Empresa</th><th>Código ERP</th><th>Área</th><th>Estado</th><th>Última actualización</th><th>Supervisor</th>
+                                </tr>
+                            </thead>
+                            <tbody id="lb-tabla-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="lb-vista-detalle" class="lb-view-container" style="display: none;">
+                    
+                    <div class="lb-topbar-detalle">
+                        <div class="lb-topbar-left">
+                            <button id="btn-volver" class="lb-btn lb-btn-outline"><i class="fa-solid fa-arrow-left"></i> Volver</button>
+                            <div style="display: flex; align-items: center; gap: 15px;">
+                                <div class="lb-company-badge" id="detalle-titulo-empresa">Cargando...</div>
+                                <button id="btn-publicar-libro" class="lb-btn lb-btn-verde" style="display: none; padding: 6px 12px; font-size: 0.9rem;">
+                                    <i class="fa-solid fa-paper-plane"></i> Publicar
+                                </button>
+                            </div>
+                        </div>
+                        <div class="lb-topbar-right">
+                            <div class="lb-search-wrapper">
+                                <i class="fa-solid fa-magnifying-glass lb-search-icon"></i>
+                                <input type="text" id="input-busqueda-activa" placeholder="Buscar en esta página..." class="lb-search-input">
+                            </div>
+                            <button class="lb-btn-icon" id="btn-imprimir" title="Imprimir a PDF"><i class="fa-solid fa-print"></i></button>
+                        </div>
+                    </div>
+
+                    <div class="lb-tabs-nav">
+                        <button class="lb-tab active" data-target="tab-informacion-general">Información general</button>
+                        <button class="lb-tab" data-target="tab-datos-importantes">Datos importantes</button>
+                        <button class="lb-tab" data-target="tab-informacion-nomina">Información nómina</button>
+                        <button class="lb-tab" data-target="tab-explicacion-procesos">Explicación de procesos</button>
+                        <button class="lb-tab" data-target="tab-adjuntos">Documentos adjuntos</button>
+                    </div>
+
+                    <div class="lb-tabs-container">
+                        <div id="tab-informacion-general" class="lb-tab-content active">
+                            <div class="lb-grid-2">
+                                <div class="lb-seccion">
+                                    <h3><i class="fa-solid fa-building-user"></i> Ficha de empresa</h3>
+                                    <div class="lb-box-gris lb-resizable">
+                                        <table class="lb-tabla-info">
+                                            <tr><td class="lb-label">CIF</td><td id="det-cif"></td></tr>
+                                            <tr><td class="lb-label">Nombre</td><td id="det-nombre"></td></tr>
+                                            <tr><td class="lb-label">CNAE</td><td id="det-cnae"></td></tr>
+                                            <tr><td class="lb-label">Representante</td><td id="det-rep"></td></tr>
+                                            <tr><td class="lb-label">Nº nóminas</td><td id="det-nominas"></td></tr>
+                                        </table>
+                                    </div>
+                                </div>
+                                <div class="lb-seccion">
+                                    <h3><i class="fa-solid fa-location-dot"></i> Centros de trabajo</h3>
+                                    <div class="lb-box-gris lb-resizable">
+                                        <table class="lb-tabla-info" id="det-centros-tabla"></table>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="lb-seccion lb-flex-fill">
+                                <h3><i class="fa-solid fa-address-book"></i> Contactos</h3>
+                                <div class="lb-box-gris lb-resizable">
+                                    <table class="lb-tabla-morada">
+                                        <thead><tr><th>Nombre</th><th>Email</th><th>Teléfono</th><th>Canal</th><th>Proceso</th><th>Comentarios</th></tr></thead>
+                                        <tbody id="det-contactos-body"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div class="lb-seccion">
+                                <h3><i class="fa-solid fa-clipboard-list"></i> Observaciones Internas</h3>
+                                <div class="lb-box-gris lb-resizable">
+                                    <div class="lb-pill-text"><ul id="det-obs-lista"></ul></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="tab-datos-importantes" class="lb-tab-content" style="display: none;">
+                            <div class="lb-grid-2">
+                                <div class="lb-seccion lb-flex-fill">
+                                    <h3><i class="fa-solid fa-key"></i> Usuarios y contraseñas</h3>
+                                    <div class="lb-box-gris lb-resizable">
+                                        <select class="lb-select-box" id="det-usr-select"></select>
+                                        <table class="lb-tabla-info" style="margin-top: 10px;"><tbody id="det-usr-body"></tbody></table>
+                                    </div>
+                                </div>
+                                <div class="lb-seccion lb-flex-fill">
+                                    <h3><i class="fa-solid fa-triangle-exclamation"></i> Incidencias</h3>
+                                    <div class="lb-box-gris lb-resizable"><div class="lb-pill-text"><ul id="det-incidencias-lista"></ul></div></div>
+                                </div>
+                            </div>
+                            <div class="lb-grid-2">
+                                <div class="lb-seccion lb-flex-fill">
+                                    <h3><i class="fa-solid fa-money-bill-transfer"></i> Pago Seguros Sociales</h3>
+                                    <div class="lb-box-gris lb-resizable"><div class="lb-pill-text"><ul id="det-seguros-lista"></ul></div></div>
+                                </div>
+                                <div class="lb-seccion lb-flex-fill">
+                                    <h3><i class="fa-solid fa-file-invoice-dollar"></i> Impuestos</h3>
+                                    <div class="lb-box-gris lb-resizable"><div class="lb-pill-text"><ul id="det-impuestos-lista"></ul></div></div>
+                                </div>
+                            </div>
+                            <div class="lb-seccion lb-flex-fill">
+                                <h3><i class="fa-solid fa-star"></i> Peculiaridades</h3>
+                                <div class="lb-box-gris lb-resizable">
+                                    <select class="lb-select-box" id="det-peculiaridades-select"></select>
+                                    <div class="lb-pill-text" style="margin-top: 10px;"><ul id="det-peculiaridades-lista"></ul></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="tab-informacion-nomina" class="lb-tab-content" style="display: none;">
+                            <div class="lb-grid-nomina" style="height: 100%;">
+                                <div class="lb-flex-column" style="height: 100%;">
+                                    <div class="lb-seccion" style="flex: 1; display: flex; flex-direction: column;">
+                                        <h3><i class="fa-solid fa-file-export"></i> Documentación a enviar</h3>
+                                        <div class="lb-box-gris lb-resizable" style="flex: 1;">
+                                            <div class="lb-pill-text" style="height: 100%;"><ul id="det-docs-lista"></ul></div>
+                                        </div>
+                                    </div>
+                                    <div class="lb-seccion">
+                                        <h3><i class="fa-solid fa-sliders"></i> Variables de nómina</h3>
+                                        <div class="lb-box-gris lb-resizable">
+                                            <select class="lb-select-box" id="det-variables-select"></select>
+                                            <div class="lb-pill-text" style="margin-top: 10px;"><ul id="det-variables-lista"></ul></div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="lb-flex-column">
+                                    <div class="lb-seccion">
+                                        <div class="lb-calendar-mock">
+                                            <div class="lb-cal-header">
+                                                <input type="text" id="cal-input-date" placeholder="DD/MM/AAAA" class="lb-cal-input" style="text-align: center; font-weight: bold; font-size: 1.1rem; color: #333;">
+                                            </div>
+                                            <div class="lb-cal-body">
+                                                <div class="lb-cal-nav" style="align-items: center; justify-content: center; gap: 5px;">
+                                                    <i class="fa-solid fa-chevron-left" id="cal-prev" style="cursor: pointer;"></i>
+                                                    <select id="cal-month-select" class="lb-select-box" style="margin: 0; padding: 2px 5px; font-weight: bold; border: none; background: transparent;"></select>
+                                                    <select id="cal-year-select" class="lb-select-box" style="margin: 0; padding: 2px 5px; font-weight: bold; border: none; background: transparent;"></select>
+                                                    <i class="fa-solid fa-chevron-right" id="cal-next" style="cursor: pointer;"></i>
+                                                </div>
+                                                <div style="text-align: center; margin-bottom: 10px;">
+                                                    <button id="btn-cal-hoy" class="lb-btn lb-btn-outline" style="display:none; padding: 2px 8px; font-size: 0.75rem;">Volver a hoy</button>
+                                                </div>
+                                                <table class="lb-cal-table" id="cal-body-table"></table>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="lb-seccion" style="flex: 1; display: flex; flex-direction: column;">
+                                        <h3><i class="fa-solid fa-calendar-star"></i> Eventos de hoy</h3>
+                                        <div class="lb-box-gris" style="flex: 1; overflow-y: auto;">
+                                            <ul id="eventos-hoy-lista" style="margin:0; padding-left: 20px; color:#555; font-size:0.9rem;"></ul>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="tab-explicacion-procesos" class="lb-tab-content" style="display: none;">
+                            <div class="lb-seccion lb-flex-fill">
+                                <h3><i class="fa-solid fa-list-check"></i> Procesos explicados</h3>
+                                <div class="lb-box-gris lb-resizable">
+                                    <select class="lb-select-box" id="det-procesos-select"></select>
+                                    <div class="lb-pill-text" style="margin-top: 10px;"><ul id="det-procesos-lista"></ul></div>
+                                </div>
+                            </div>
+                            <div class="lb-seccion lb-flex-fill">
+                                <h3><i class="fa-solid fa-calculator"></i> Cálculos</h3>
+                                <div class="lb-box-gris lb-resizable">
+                                    <select class="lb-select-box" id="det-calculos-select"></select>
+                                    <div class="lb-pill-text" style="margin-top: 10px;"><ul id="det-calculos-lista" style="list-style-type: none; padding-left: 0;"></ul></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="tab-adjuntos" class="lb-tab-content" style="display: none;">
+                            <div class="lb-seccion lb-flex-fill">
+                                <h3><i class="fa-solid fa-paperclip"></i> Documentos adjuntos</h3>
+                                <div class="lb-box-gris lb-resizable">
+                                    <div style="margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center;">
+                                        <p style="margin: 0; color: #555; font-size: 0.9rem;">Soporte documental, guías y PDFs del cliente.</p>
+                                        <button class="lb-btn lb-btn-outline" id="btn-upload-file"><i class="fa-solid fa-upload"></i> Subir Documento</button>
+                                        <input type="file" id="fake-file-input" accept=".pdf, image/*" style="display: none;">
+                                    </div>
+                                    <table class="lb-tabla-morada">
+                                        <thead><tr><th>Nombre del Archivo</th><th>Tipo</th><th>Fecha</th><th>Subido por</th><th>Acciones</th></tr></thead>
+                                        <tbody id="det-adjuntos-body"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div id="toast-container"></div>
+
+    <div id="zona-impresion-pdf" class="print-only"></div>
+
+    <div id="lb-modal-publicar" class="lb-modal">
+        <div class="lb-modal-content">
+            <span class="lb-close-modal" id="btn-cerrar-publicar">&times;</span>
+            <div class="lb-modal-header" style="border-bottom: none; padding-bottom: 0;">
+                <i class="fa-solid fa-check-double lb-modal-icon" style="color: #16a34a;"></i><h3 style="color: #333;">Publicar Libro Blanco</h3>
+            </div>
+            <div class="lb-modal-body" style="margin-top: 10px;">
+                <p style="font-size: 0.95rem; color: #555;">Estás a punto de hacer público este documento.</p>
+                <div style="background: #f0fdf4; border: 1px solid #bbf7d0; padding: 15px; border-radius: 6px; margin-top: 15px;">
+                    <p style="margin:0; font-size:0.85rem; color: #166534;">
+                        <strong><i class="fa-solid fa-circle-info"></i> Importante:</strong> Al publicar confirmas que los datos han sido revisados y te haces responsable de la veracidad.
+                    </p>
+                </div>
+            </div>
+            <div style="margin-top: 1.5rem; display: flex; justify-content: flex-end; gap: 10px;">
+                <button class="lb-btn lb-btn-outline" id="btn-cancelar-publicar">Cancelar</button>
+                <button class="lb-btn lb-btn-verde" id="btn-confirmar-publicar">Acepto la responsabilidad y publico</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="lb-modal-propuesta" class="lb-modal">
+        <div class="lb-modal-content">
+            <span class="lb-close-modal" id="btn-cerrar-propuesta">&times;</span>
+            <div class="lb-modal-header" style="border-bottom: none; padding-bottom: 0;">
+                <i class="fa-solid fa-code-pull-request lb-modal-icon" style="color: #f59e0b;"></i><h3 style="color: #333;">Notificar al supervisor</h3>
+            </div>
+            <div class="lb-modal-body" style="margin-top: 10px;">
+                <p style="font-size: 0.95rem;">No tienes permisos de edición directa sobre este libro blanco.</p>
+                <textarea id="propuesta-comentario" class="lb-inline-editor" style="min-height: 60px; margin-top: 15px;" placeholder="Añade un comentario (ej. Notificado por email...)..."></textarea>
+            </div>
+            <div style="margin-top: 1.5rem; display: flex; justify-content: flex-end; gap: 10px;">
+                <button class="lb-btn lb-btn-outline" id="btn-cancelar-propuesta">Cancelar</button>
+                <button class="lb-btn lb-btn-naranja" id="btn-enviar-propuesta">Enviar propuesta</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="lb-modal-evento" class="lb-modal">
+        <div class="lb-modal-content">
+            <span class="lb-close-modal" id="btn-cerrar-modal">&times;</span>
+            <div class="lb-modal-header">
+                <i class="fa-solid fa-calendar-day lb-modal-icon"></i>
+                <h3 id="modal-fecha-titulo">Fecha</h3>
+            </div>
+            <div class="lb-modal-body">
+                <div id="modo-ver-evento" style="margin-bottom: 15px; display: none;">
+                    <h4 style="margin: 0 0 5px 0; font-size: 0.9rem; color: #555;">Eventos programados:</h4>
+                    <div id="modal-evento-desc" style="background: #f9f9f9; padding: 10px; border-radius: 4px; border: 1px solid #eee; font-size: 0.9rem; max-height: 100px; overflow-y: auto;"></div>
+                </div>
+                <div id="modo-add-evento">
+                    <h4 style="margin: 0 0 5px 0; font-size: 0.9rem; color: #555;">Añadir evento:</h4>
+                    <textarea id="add-evento-texto" class="lb-inline-editor" style="min-height: 60px; margin-top:0;" placeholder="Descripción del evento..."></textarea>
+                    <textarea id="add-evento-comentario" class="lb-inline-editor" style="min-height: 40px; margin-top:10px; display:none; background: #fdfdfd;" placeholder="Comentario para el supervisor..."></textarea>
+                </div>
+            </div>
+            <div style="margin-top: 1.5rem; text-align: right;" id="footer-modal-evento"></div>
+        </div>
+    </div>
+
+    <div id="lb-modal-solicitudes" class="lb-modal">
+        <div class="lb-modal-content" style="width: 550px; max-height: 80vh; overflow-y: auto;">
+            <span class="lb-close-modal" id="btn-cerrar-solicitudes">&times;</span>
+            <div class="lb-modal-header"><i class="fa-solid fa-bell lb-modal-icon" style="color: #f59e0b;"></i><h3>Solicitudes Pendientes</h3></div>
+            <div class="lb-modal-body" id="lista-solicitudes-body"></div>
+        </div>
+    </div>
+
+    <div id="lb-modal-historico" class="lb-modal">
+        <div class="lb-modal-content" style="width: 850px; max-height: 80vh; overflow-y: auto;">
+            <span class="lb-close-modal" id="btn-cerrar-historico">&times;</span>
+            <div class="lb-modal-header" style="justify-content: space-between; align-items: center;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <i class="fa-solid fa-clock-rotate-left lb-modal-icon" style="color: var(--lb-primary);"></i><h3>Histórico Auditoría</h3>
+                </div>
+            </div>
+            <div style="display: flex; gap: 10px; margin-bottom: 15px; background: #f0f2f5; padding: 10px; border-radius: 6px;">
+                <input type="text" id="hist-filtro-libro" class="lb-search-input" style="flex:1; border:1px solid #ccc; background: white;" placeholder="Filtro Libro...">
+                <input type="text" id="hist-filtro-area" class="lb-search-input" style="flex:1; border:1px solid #ccc; background: white;" placeholder="Filtro Área...">
+                <input type="text" id="hist-filtro-persona" class="lb-search-input" style="flex:1; border:1px solid #ccc; background: white;" placeholder="Filtro Persona...">
+                <input type="text" id="hist-filtro-fecha" class="lb-search-input" style="flex:1; border:1px solid #ccc; background: white;" placeholder="DD/MM/AAAA">
+            </div>
+            <div class="lb-modal-body" id="lista-historico-body"></div>
+        </div>
+    </div>
+
+    <script src="assets/js/app.js"></script>
+    <script src="assets/js/listado.js"></script>
+    <script src="assets/js/detalle.js"></script>
+</body>
+</html>
